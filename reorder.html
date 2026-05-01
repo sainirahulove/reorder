@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Reorder List</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;background:#f5f5f5;color:#1a1a1a;max-width:480px;margin:0 auto}
+.topbar{background:#fff;padding:14px 16px;border-bottom:1px solid #e5e5e5;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.topbar h1{font-size:17px;font-weight:600}
+.topbar-right{display:flex;gap:8px}
+.btn{padding:7px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-dark{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn:active{opacity:0.7}
+.section{padding:12px 16px}
+.sync-bar{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px;margin-bottom:12px;font-size:13px;color:#555;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sync-bar span{flex:1}
+.sync-btn{padding:6px 12px;background:#1a1a1a;color:#fff;border:none;border-radius:7px;font-size:13px;cursor:pointer;white-space:nowrap}
+.search-box{width:100%;padding:11px 14px;border:1px solid #ddd;border-radius:10px;font-size:15px;background:#fff;font-family:inherit;margin-bottom:10px}
+.search-box:focus{outline:none;border-color:#888}
+.dropdown{background:#fff;border:1px solid #ddd;border-radius:10px;overflow:hidden;margin-bottom:10px;display:none;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+.drop-item{padding:13px 14px;cursor:pointer;border-bottom:1px solid #f0f0f0;font-size:14px}
+.drop-item:last-child{border-bottom:none}
+.drop-item:active{background:#f5f5f5}
+.panel{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px;margin-bottom:10px;display:none}
+.panel-name{font-size:15px;font-weight:600;margin-bottom:12px;color:#1a1a1a}
+.panel-row{display:flex;gap:8px;margin-bottom:10px}
+.panel-row select,.panel-row input{flex:1;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:14px;background:#fff;font-family:inherit}
+.panel-actions{display:flex;gap:8px}
+.panel-actions button{flex:1;padding:11px;border-radius:8px;font-size:14px;cursor:pointer;border:1px solid #ddd;font-family:inherit}
+.panel-actions .ok{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.panel-actions .cancel{background:#fff;color:#555}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{padding:6px 12px;border:1px solid #ddd;border-radius:20px;font-size:12px;cursor:pointer;background:#fff;color:#555;white-space:nowrap}
+.tab.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.cnt{display:inline-block;background:rgba(255,255,255,0.25);border-radius:10px;padding:0 5px;font-size:11px;margin-left:3px}
+.tab:not(.on) .cnt{background:#f0f0f0;color:#888}
+.items{display:flex;flex-direction:column;gap:8px;padding-bottom:30px}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:12px 14px}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.card-name{font-size:14px;font-weight:600;flex:1;line-height:1.4}
+.rm{width:28px;height:28px;border:none;background:#f5f5f5;border-radius:6px;cursor:pointer;font-size:18px;color:#888;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.rm:active{background:#fee2e2;color:#dc2626}
+.card-bottom{display:flex;gap:8px}
+.card-bottom select,.card-bottom input{flex:1;padding:8px 10px;border:1px solid #e5e5e5;border-radius:8px;font-size:13px;background:#f9f9f9;font-family:inherit}
+.card-bottom input{max-width:100px}
+.empty{text-align:center;padding:3rem 1rem;color:#aaa;font-size:14px;line-height:1.8}
+.status{font-size:12px;color:#888;text-align:center;padding:6px 0}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>Reorder list</h1>
+  <div class="topbar-right">
+    <button class="btn" onclick="clearAll()">Clear</button>
+    <button class="btn btn-dark" onclick="doExport()">Export</button>
+  </div>
+</div>
+
+<div class="section">
+  <div class="sync-bar">
+    <span id="sync-status">Tap to load latest product list from Google Drive</span>
+    <button class="sync-btn" onclick="syncProducts()">Sync products</button>
+  </div>
+
+  <input class="search-box" type="text" id="srch" placeholder="Search product..." oninput="onSearch()" autocomplete="off" disabled/>
+  <div class="dropdown" id="drop"></div>
+  <div class="panel" id="panel">
+    <div class="panel-name" id="panel-name"></div>
+    <div class="panel-row">
+      <select id="panel-cat">
+        <option value="">Select category</option>
+        <option>Kakkad</option><option>General</option><option>Stationary</option>
+        <option>Dry Fruits</option><option>Gud/Shakker</option><option>Poly</option>
+        <option>KMW</option><option>Tea</option><option>Pooja</option><option>Mix</option>
+      </select>
+      <input type="number" id="panel-qty" placeholder="Qty (optional)" min="0" step="1"/>
+    </div>
+    <div class="panel-actions">
+      <button class="cancel" onclick="closePanel()">Cancel</button>
+      <button class="ok" onclick="confirmAdd()">Add to list</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="items" id="items"></div>
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+const CATS = ["Kakkad","General","Stationary","Dry Fruits","Gud/Shakker","Poly","KMW","Tea","Pooja","Mix"];
+const FILE_ID = "1YRyjG8DGYtxm-jSMwNkAsxcs0fD_UYhn";
+const CSV_URL = `https://drive.google.com/uc?export=download&id=${FILE_ID}`;
+
+let products = JSON.parse(localStorage.getItem('aro_prod') || '[]');
+let reorder  = JSON.parse(localStorage.getItem('aro_ord')  || '[]');
+let activeTab = "All";
+let selected = null;
+
+function save(){
+  try{
+    localStorage.setItem('aro_prod', JSON.stringify(products));
+    localStorage.setItem('aro_ord',  JSON.stringify(reorder));
+  }catch(e){}
+}
+
+async function syncProducts(){
+  const btn = document.querySelector('.sync-btn');
+  const status = document.getElementById('sync-status');
+  btn.textContent = 'Syncing...';
+  btn.disabled = true;
+  status.textContent = 'Fetching latest product list...';
+  try {
+    const res = await fetch(CSV_URL);
+    if(!res.ok) throw new Error('Network error');
+    const text = await res.text();
+    const lines = text.trim().split('\n');
+    products = [];
+    for(let i=1;i<lines.length;i++){
+      const p = lines[i].split(',');
+      if(!p[0]||!p[0].trim()) continue;
+      products.push({name:p[0].replace(/^"|"$/g,'').trim()});
+    }
+    save();
+    const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    status.textContent = products.length + ' products loaded · Last sync ' + now;
+    document.getElementById('srch').disabled = false;
+    document.getElementById('srch').placeholder = 'Search ' + products.length + ' products...';
+  } catch(e) {
+    status.textContent = 'Sync failed. Check internet connection.';
+  }
+  btn.textContent = 'Sync products';
+  btn.disabled = false;
+}
+
+function onSearch(){
+  const q = document.getElementById('srch').value.toLowerCase().trim();
+  const drop = document.getElementById('drop');
+  closePanel();
+  if(!q||!products.length){drop.style.display='none';return;}
+  const hits = products.filter(p=>p.name.toLowerCase().includes(q)).slice(0,8);
+  if(!hits.length){drop.style.display='none';return;}
+  drop.style.display='block';
+  drop.innerHTML = hits.map(p=>`<div class="drop-item" onclick="pickProduct(${JSON.stringify(JSON.stringify(p))})">${p.name}</div>`).join('');
+}
+
+function pickProduct(js){
+  selected = JSON.parse(js);
+  document.getElementById('drop').style.display='none';
+  document.getElementById('srch').value='';
+  document.getElementById('panel-name').textContent = selected.name;
+  document.getElementById('panel-cat').value='';
+  document.getElementById('panel-qty').value='';
+  document.getElementById('panel').style.display='block';
+  document.getElementById('panel-cat').focus();
+}
+
+function closePanel(){
+  document.getElementById('panel').style.display='none';
+  selected=null;
+}
+
+function confirmAdd(){
+  if(!selected) return;
+  const cat = document.getElementById('panel-cat').value || 'General';
+  const qty = document.getElementById('panel-qty').value;
+  if(!reorder.find(r=>r.name===selected.name)){
+    reorder.push({name:selected.name, category:cat, qty:qty});
+    save();
+  }
+  closePanel();
+  render();
+}
+
+function removeItem(name){
+  reorder=reorder.filter(r=>r.name!==name);
+  save(); render();
+}
+
+function updateCat(name,val){
+  const r=reorder.find(r=>r.name===name);
+  if(r){r.category=val;save();renderTabs();}
+}
+
+function updateQty(name,val){
+  const r=reorder.find(r=>r.name===name);
+  if(r){r.qty=val;save();}
+}
+
+function setTab(t){activeTab=t;render();}
+
+function clearAll(){
+  if(!reorder.length||!confirm('Clear the entire reorder list?')) return;
+  reorder=[];save();render();
+}
+
+function doExport(){
+  if(!reorder.length){alert('Nothing to export yet.');return;}
+  let csv="Product Name,Category,Quantity\n";
+  reorder.forEach(r=>{csv+=`"${r.name}","${r.category}","${r.qty||''}"\n`;});
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='reorder_'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+
+function renderTabs(){
+  const counts={};
+  CATS.forEach(c=>counts[c]=0);
+  reorder.forEach(r=>{if(counts[r.category]!==undefined)counts[r.category]++;});
+  const all=["All",...CATS];
+  document.getElementById('tabs').innerHTML=all.map(c=>{
+    const n=c==="All"?reorder.length:(counts[c]||0);
+    return`<div class="tab ${activeTab===c?'on':''}" onclick="setTab('${c}')">${c}<span class="cnt">${n}</span></div>`;
+  }).join('');
+}
+
+function render(){
+  renderTabs();
+  const filtered=activeTab==="All"?reorder:reorder.filter(r=>r.category===activeTab);
+  const list=document.getElementById('items');
+  if(!filtered.length){
+    list.innerHTML=`<div class="empty">No items here yet.<br/>Search above to add products.</div>`;
+    return;
+  }
+  list.innerHTML=filtered.map(r=>`
+    <div class="card">
+      <div class="card-top">
+        <div class="card-name">${r.name}</div>
+        <button class="rm" onclick="removeItem('${r.name.replace(/'/g,"\\'")}')">×</button>
+      </div>
+      <div class="card-bottom">
+        <select onchange="updateCat('${r.name.replace(/'/g,"\\'")}',this.value)">
+          ${CATS.map(c=>`<option value="${c}"${r.category===c?' selected':''}>${c}</option>`).join('')}
+        </select>
+        <input type="number" placeholder="Qty" min="0" step="1" value="${r.qty||''}"
+          onchange="updateQty('${r.name.replace(/'/g,"\\'")}',this.value)"/>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('status').textContent=reorder.length+' item'+(reorder.length!==1?'s':'')+' in list';
+}
+
+if(products.length){
+  document.getElementById('srch').disabled=false;
+  document.getElementById('srch').placeholder='Search '+products.length+' products...';
+  document.getElementById('sync-status').textContent=products.length+' products loaded locally · Tap Sync to refresh';
+}
+render();
+</script>
+</body>
+</html>
